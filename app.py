@@ -2,13 +2,7 @@ import streamlit as st
 import pandas as pd
 
 # ============================================================
-# PUZZLE 3 - LOGIC PUZZLE APPLICATION
-# Course: Discrete Structures
-# Technology: Python, Streamlit, and Pandas
-#
-# This application organizes the puzzle clues and displays
-# deductions that can be supported by the supplied clues.
-# It does not use Google Sheets or an external database.
+# PUZZLE 3 - INTERACTIVE LOGIC PUZZLE
 # ============================================================
 
 
@@ -17,187 +11,188 @@ import pandas as pd
 # ============================================================
 
 st.set_page_config(
-    page_title="Puzzle 3 | Logic Puzzle Solver",
+    page_title="Puzzle 3 | Logic Puzzle",
     page_icon="🧩",
-    layout="wide",
-    initial_sidebar_state="expanded"
+    layout="centered"
 )
 
 
 # ============================================================
-# 2. APPLICATION THEME - GREEN AND BLUE
+# 2. PUZZLE DATA
+# ============================================================
+
+CLUES = [
+    "Nur Aisyah Iskandar and her husband are Shop Assistants.",
+    "Hikayat Hang Tuah was brought by the Proton Saga couple who like red.",
+    "Amir and his wife, Siti Hajar, are the Abdullah family. They are Traders, like brown, and borrowed Sulalatus Salatin.",
+    "Haziq Hamzah and his wife, Maryam, like white and borrowed Hikayat Hang Tuah.",
+    "Farah Yusof and her husband are Heritage Curators. They drive a Perodua Kancil and like green.",
+    "Zulaikha and her husband, Ibrahim, are the Rahman family. They drive a Proton Wira, like blue, and borrowed Sejarah Melayu.",
+    "Danish and his wife, Mariam, are the Karim family. They like pink, drive a Perodua Myvi, and brought Sejarah Melayu.",
+    "Hanan and her husband, Yusuf, are the Salleh family. They are Doctors and borrowed Hikayat Raja-Raja Pasai.",
+    "Bustan al-Salatin was brought by the Proton Wira couple.",
+    "The Karim couple are Ticket Collectors.",
+    "The Salleh couple brought Hikayat Hang Tuah.",
+    "Syafiq and his wife are the Iskandar family. They drive a Honda Civic and like violet.",
+    "The Teachers borrowed Tuhfat al-Nafis.",
+    "The Agriculturalists drive a Nissan Sunny.",
+    "Tajus Salatin was brought by the Toyota Corolla couple.",
+    "The Yusof couple brought Hikayat Amir Hamzah.",
+    "The Honda Civic couple brought Tuhfat al-Nafis and borrowed Hikayat Amir Hamzah.",
+    "Sulalatus Salatin was brought by the Proton Iswara couple.",
+    "Imran and his wife are the Osman family. They are Teachers and like yellow.",
+    "The Karim couple borrowed the book brought by the Rahman couple.",
+    "The Abdullah couple drive a Toyota Corolla.",
+    "Hikayat Raja-Raja Pasai was brought by the Nissan Sunny couple.",
+    "The Proton Saga couple are the Salleh family."
+]
+
+FAMILIES = [
+    "Iskandar", "Abdullah", "Rahman", "Karim",
+    "Yusof", "Salleh", "Osman", "Haziq Hamzah"
+]
+
+COUPLES = {
+    "Iskandar": "Syafiq & wife (Nur Aisyah is named in Clue 1)",
+    "Abdullah": "Amir & Siti Hajar",
+    "Rahman": "Ibrahim & Zulaikha",
+    "Karim": "Danish & Mariam",
+    "Yusof": "Farah & husband",
+    "Salleh": "Yusuf & Hanan",
+    "Osman": "Imran & wife",
+    "Haziq Hamzah": "Haziq Hamzah & Maryam"
+}
+
+OCCUPATIONS = [
+    "Shop Assistants", "Traders", "Heritage Curators", "Doctors",
+    "Ticket Collectors", "Teachers", "Agriculturalists",
+    "Not stated in the supplied clues"
+]
+
+VEHICLES = [
+    "Proton Saga", "Toyota Corolla", "Proton Wira", "Perodua Myvi",
+    "Perodua Kancil", "Honda Civic", "Proton Iswara", "Nissan Sunny"
+]
+
+COLOURS = [
+    "Red", "Brown", "White", "Green",
+    "Blue", "Pink", "Violet", "Yellow"
+]
+
+BOOKS = [
+    "Hikayat Hang Tuah", "Sulalatus Salatin", "Sejarah Melayu",
+    "Bustan al-Salatin", "Tajus Salatin", "Hikayat Amir Hamzah",
+    "Tuhfat al-Nafis", "Hikayat Raja-Raja Pasai"
+]
+
+CATEGORIES = {
+    "Occupation": OCCUPATIONS,
+    "Vehicle": VEHICLES,
+    "Favourite Colour": COLOURS,
+    "Book Brought": BOOKS,
+    "Book Borrowed": BOOKS
+}
+
+# Directly stated facts and facts obtained by combining clues.
+# Each item is: family, category, expected answer, clue numbers.
+KNOWN_FACTS = [
+    ("Iskandar", "Occupation", "Shop Assistants", "1"),
+    ("Iskandar", "Vehicle", "Honda Civic", "12"),
+    ("Iskandar", "Favourite Colour", "Violet", "12"),
+    ("Iskandar", "Book Brought", "Tuhfat al-Nafis", "17"),
+    ("Iskandar", "Book Borrowed", "Hikayat Amir Hamzah", "17"),
+
+    ("Abdullah", "Occupation", "Traders", "3"),
+    ("Abdullah", "Vehicle", "Toyota Corolla", "21"),
+    ("Abdullah", "Favourite Colour", "Brown", "3"),
+    ("Abdullah", "Book Borrowed", "Sulalatus Salatin", "3"),
+
+    ("Rahman", "Vehicle", "Proton Wira", "6"),
+    ("Rahman", "Favourite Colour", "Blue", "6"),
+    ("Rahman", "Book Brought", "Bustan al-Salatin", "9"),
+    ("Rahman", "Book Borrowed", "Sejarah Melayu", "6"),
+
+    ("Karim", "Occupation", "Ticket Collectors", "10"),
+    ("Karim", "Vehicle", "Perodua Myvi", "7"),
+    ("Karim", "Favourite Colour", "Pink", "7"),
+    ("Karim", "Book Brought", "Sejarah Melayu", "7"),
+    ("Karim", "Book Borrowed", "Bustan al-Salatin", "20"),
+
+    ("Yusof", "Occupation", "Heritage Curators", "5"),
+    ("Yusof", "Vehicle", "Perodua Kancil", "5"),
+    ("Yusof", "Favourite Colour", "Green", "5"),
+    ("Yusof", "Book Brought", "Hikayat Amir Hamzah", "16"),
+
+    ("Salleh", "Occupation", "Doctors", "8"),
+    ("Salleh", "Vehicle", "Proton Saga", "23"),
+    ("Salleh", "Favourite Colour", "Red", "2"),
+    ("Salleh", "Book Brought", "Hikayat Hang Tuah", "11"),
+    ("Salleh", "Book Borrowed", "Hikayat Raja-Raja Pasai", "8"),
+
+    ("Osman", "Occupation", "Teachers", "19"),
+    ("Osman", "Favourite Colour", "Yellow", "19"),
+    ("Osman", "Book Borrowed", "Tuhfat al-Nafis", "13"),
+
+    ("Haziq Hamzah", "Favourite Colour", "White", "4"),
+    ("Haziq Hamzah", "Book Borrowed", "Hikayat Hang Tuah", "4")
+]
+
+
+# ============================================================
+# 3. SIMPLE GREEN AND BLUE DESIGN
 # ============================================================
 
 st.markdown(
     """
     <style>
-    :root {
-        --green: #159B72;
-        --green-dark: #087653;
-        --green-soft: #E3F6EF;
-        --blue: #2878C7;
-        --blue-dark: #17558F;
-        --blue-soft: #E8F2FC;
-        --ink: #183044;
-        --muted: #647789;
-        --background: #F3F8FA;
-        --white: #FFFFFF;
-        --border: #DCE8EC;
-    }
-
     .stApp {
-        background: var(--background);
-        color: var(--ink);
+        background: #F5F8FA;
     }
 
     .block-container {
-        max-width: 1180px;
+        max-width: 900px;
         padding-top: 1.5rem;
-        padding-bottom: 4rem;
+        padding-bottom: 3rem;
     }
 
     h1, h2, h3 {
-        color: var(--ink) !important;
-        font-weight: 800 !important;
-    }
-
-    p, label, li {
-        color: var(--ink);
-    }
-
-    [data-testid="stSidebar"] {
-        background: #EAF5F2;
-        border-right: 1px solid var(--border);
-    }
-
-    [data-testid="stSidebar"] * {
-        color: var(--ink);
+        color: #183B56;
     }
 
     .hero {
-        background: linear-gradient(
-            120deg,
-            #087653 0%,
-            #159B72 45%,
-            #2878C7 100%
-        );
-        border-radius: 24px;
-        padding: 28px 30px;
+        background: linear-gradient(120deg, #176B55, #2679B8);
         color: white;
-        margin-bottom: 22px;
-        box-shadow: 0 12px 28px rgba(25, 89, 105, 0.13);
+        padding: 25px;
+        border-radius: 18px;
+        margin-bottom: 20px;
     }
 
-    .hero * {
+    .hero h1, .hero p {
         color: white !important;
     }
 
-    .hero-kicker {
-        font-size: 12px;
-        font-weight: 800;
-        letter-spacing: 1.8px;
-        opacity: 0.9;
-    }
-
-    .hero-title {
-        font-size: 32px;
-        font-weight: 900;
-        margin: 7px 0;
-    }
-
-    .hero-subtitle {
-        font-size: 14px;
-        opacity: 0.94;
-    }
-
-    .info-card {
+    .soft-card {
         background: white;
-        border: 1px solid var(--border);
-        border-radius: 18px;
-        padding: 18px 20px;
-        margin: 8px 0;
-        box-shadow: 0 5px 16px rgba(27, 70, 86, 0.04);
+        border: 1px solid #DCE7ED;
+        border-radius: 14px;
+        padding: 16px;
+        margin-bottom: 12px;
     }
 
-    .info-card h4 {
-        margin: 0 0 7px 0;
-        color: var(--green-dark);
-    }
-
-    .small-muted {
-        color: var(--muted);
+    .small-note {
+        color: #617587;
         font-size: 13px;
     }
 
-    .answer-card {
-        background: linear-gradient(135deg, #E3F6EF, #E8F2FC);
-        border: 1px solid #B9DFD5;
-        border-radius: 20px;
-        padding: 22px;
-        margin: 12px 0;
-    }
-
-    .answer-name {
-        font-size: 26px;
-        font-weight: 900;
-        color: #087653;
-    }
-
-    .answer-caption {
-        color: #36566C;
-        font-size: 13px;
-    }
-
-    .warning-card {
-        background: #FFF7E6;
-        border: 1px solid #F2D28C;
-        border-radius: 16px;
-        padding: 16px 18px;
-        margin: 12px 0;
-    }
-
-    .success-card {
-        background: #E8F6EF;
-        border: 1px solid #B9DFCA;
-        border-radius: 16px;
-        padding: 16px 18px;
-        margin: 12px 0;
-    }
-
-    div.stButton > button,
-    div.stDownloadButton > button {
-        border-radius: 12px;
-        font-weight: 800;
+    div.stButton > button {
+        border-radius: 10px;
         min-height: 42px;
-        border: 1px solid #159B72;
+        font-weight: 600;
     }
 
     div.stButton > button[kind="primary"] {
-        background: #159B72;
-        color: white;
-        border: 1px solid #159B72;
-    }
-
-    div.stButton > button[kind="primary"]:hover {
-        background: #087653;
-        border-color: #087653;
-        color: white;
-    }
-
-    [data-testid="stMetric"] {
-        background: white;
-        border: 1px solid var(--border);
-        border-radius: 16px;
-        padding: 13px;
-    }
-
-    [data-testid="stDataFrame"] {
-        border: 1px solid var(--border);
-        border-radius: 12px;
-    }
-
-    hr {
-        border-color: var(--border);
+        background: #176B55;
+        border: 1px solid #176B55;
     }
     </style>
     """,
@@ -206,553 +201,348 @@ st.markdown(
 
 
 # ============================================================
-# 3. PUZZLE CLUES
+# 4. SESSION STATE
 # ============================================================
 
-# Store all 23 clues from Puzzle 3 in a Python list.
-# The clue numbers are kept in the same order as the assignment.
+if "page" not in st.session_state:
+    st.session_state.page = "Home"
 
-PUZZLE_CLUES = [
-    "Nur Aisyah Iskandar and her husband work as Shop Assistants.",
-    "Hikayat Hang Tuah was brought by the couple who drive a Proton Saga and like red.",
-    "Amir and his wife, Siti Hajar, belong to the Abdullah family. They are Traders, like brown, and borrowed Sulalatus Salatin.",
-    "Haziq Hamzah and his wife, Maryam, like white and borrowed Hikayat Hang Tuah.",
-    "Farah Yusof and her husband are Heritage Curators. They drive a Perodua Kancil and like green.",
-    "Zulaikha and her husband, Ibrahim, belong to the Rahman family. They drive a Proton Wira, like blue, and borrowed Sejarah Melayu.",
-    "Danish and his wife, Mariam, belong to the Karim family. They like pink, drive a Perodua Myvi, and brought Sejarah Melayu.",
-    "Hanan and her husband, Yusuf, belong to the Salleh family. They are Doctors and borrowed Hikayat Raja-Raja Pasai.",
-    "Bustan al-Salatin was brought by the couple who drive a Proton Wira.",
-    "The Karim couple are both Ticket Collectors.",
-    "The Salleh couple brought Hikayat Hang Tuah.",
-    "Syafiq and his wife belong to the Iskandar family. They drive a Honda Civic and like violet.",
-    "The couple who work as Teachers borrowed Tuhfat al-Nafis.",
-    "The couple who work as Agriculturalists drive a Nissan Sunny.",
-    "Tajus Salatin was brought by the couple who drive a Toyota Corolla.",
-    "The Yusof couple brought Hikayat Amir Hamzah.",
-    "The couple who drive a Honda Civic brought Tuhfat al-Nafis and borrowed Hikayat Amir Hamzah.",
-    "Sulalatus Salatin was brought by the couple who drive a Proton Iswara.",
-    "Imran and his wife belong to the Osman family. They are Teachers and like yellow.",
-    "The Karim couple borrowed the book that the Rahman couple brought.",
-    "The Abdullah couple drive a Toyota Corolla.",
-    "Hikayat Raja-Raja Pasai was brought by the couple who drive a Nissan Sunny.",
-    "The couple who drive a Proton Saga belong to the Salleh family."
-]
-
-
-# ============================================================
-# 4. DEDUCTIONS THAT CAN BE IDENTIFIED FROM THE CLUES
-# ============================================================
-
-# The records below summarize information that can be connected
-# through the clues. "Not determined" is used when the supplied
-# clues do not identify a value with enough certainty.
-#
-# This is a deduction summary, not a complete backtracking solver.
-
-KNOWN_DEDUCTIONS = [
-    {
-        "family": "Iskandar",
-        "couple": "Syafiq and Nur Aisyah",
-        "occupation": "Shop Assistants",
-        "vehicle": "Honda Civic",
-        "colour": "Violet",
-        "book_brought": "Tuhfat al-Nafis",
-        "book_borrowed": "Hikayat Amir Hamzah",
-        "explanation": (
-            "Clues 1, 12, and 17 connect the Iskandar couple with "
-            "Shop Assistants, a Honda Civic, violet, and the stated book exchange."
-        )
-    },
-    {
-        "family": "Abdullah",
-        "couple": "Amir and Siti Hajar",
-        "occupation": "Traders",
-        "vehicle": "Toyota Corolla",
-        "colour": "Brown",
-        "book_brought": "Tajus Salatin",
-        "book_borrowed": "Sulalatus Salatin",
-        "explanation": (
-            "Clues 3, 15, and 21 identify the Abdullah couple, "
-            "their occupation, colour, vehicle, and book exchange."
-        )
-    },
-    {
-        "family": "Yusof",
-        "couple": "Farah and her husband",
-        "occupation": "Heritage Curators",
-        "vehicle": "Perodua Kancil",
-        "colour": "Green",
-        "book_brought": "Hikayat Amir Hamzah",
-        "book_borrowed": "Not determined",
-        "explanation": (
-            "Clues 5 and 16 identify the Yusof couple and the book they brought."
-        )
-    },
-    {
-        "family": "Rahman",
-        "couple": "Zulaikha and Ibrahim",
-        "occupation": "Not determined",
-        "vehicle": "Proton Wira",
-        "colour": "Blue",
-        "book_brought": "Bustan al-Salatin",
-        "book_borrowed": "Sejarah Melayu",
-        "explanation": (
-            "Clues 6 and 9 identify the Rahman couple, their vehicle, "
-            "colour, and books."
-        )
-    },
-    {
-        "family": "Karim",
-        "couple": "Danish and Mariam",
-        "occupation": "Ticket Collectors",
-        "vehicle": "Perodua Myvi",
-        "colour": "Pink",
-        "book_brought": "Sejarah Melayu",
-        "book_borrowed": "Bustan al-Salatin",
-        "explanation": (
-            "Clues 7, 10, and 20 identify the Karim couple. "
-            "The Rahman couple brought Bustan al-Salatin, so the Karim "
-            "couple borrowed that book."
-        )
-    },
-    {
-        "family": "Salleh",
-        "couple": "Hanan and Yusuf",
-        "occupation": "Doctors",
-        "vehicle": "Proton Saga",
-        "colour": "Red",
-        "book_brought": "Hikayat Hang Tuah",
-        "book_borrowed": "Hikayat Raja-Raja Pasai",
-        "explanation": (
-            "Clues 2, 8, 11, and 23 identify the Salleh couple, "
-            "their vehicle, colour, occupation, and books."
-        )
-    },
-    {
-        "family": "Osman",
-        "couple": "Imran and his wife",
-        "occupation": "Teachers",
-        "vehicle": "Not determined",
-        "colour": "Yellow",
-        "book_brought": "Not determined",
-        "book_borrowed": "Tuhfat al-Nafis",
-        "explanation": (
-            "Clues 13 and 19 identify the Osman couple as Teachers, "
-            "their favourite colour, and the book they borrowed."
-        )
-    },
-    {
-        "family": "Not determined",
-        "couple": "Haziq Hamzah and Maryam",
-        "occupation": "Not determined",
-        "vehicle": "Not determined",
-        "colour": "White",
-        "book_brought": "Not determined",
-        "book_borrowed": "Hikayat Hang Tuah",
-        "explanation": (
-            "Clue 4 identifies their favourite colour and the book they borrowed."
-        )
+if "answers" not in st.session_state:
+    st.session_state.answers = {
+        family: {category: "Not selected" for category in CATEGORIES}
+        for family in FAMILIES
     }
-]
+
+if "checked" not in st.session_state:
+    st.session_state.checked = False
+
+if "hint_open" not in st.session_state:
+    st.session_state.hint_open = False
+
+
+def go_to(page_name):
+    """Change the current application page."""
+    st.session_state.page = page_name
+
+
+def reset_puzzle():
+    """Clear all user selections and checking results."""
+    st.session_state.answers = {
+        family: {category: "Not selected" for category in CATEGORIES}
+        for family in FAMILIES
+    }
+    st.session_state.checked = False
+    st.session_state.hint_open = False
+
+
+def get_selected_count():
+    """Count all fields that the user has completed."""
+    total = 0
+    for family in FAMILIES:
+        for category in CATEGORIES:
+            if st.session_state.answers[family][category] != "Not selected":
+                total += 1
+    return total
+
+
+def check_known_facts():
+    """Compare user selections with facts explicitly supported by clues."""
+    correct = []
+    incorrect = []
+    unanswered = []
+
+    for family, category, expected, clue_number in KNOWN_FACTS:
+        selected = st.session_state.answers[family][category]
+
+        item = {
+            "Family": family,
+            "Category": category,
+            "Your Answer": selected,
+            "Expected Answer": expected,
+            "Clue": clue_number
+        }
+
+        if selected == "Not selected":
+            unanswered.append(item)
+        elif selected == expected:
+            correct.append(item)
+        else:
+            incorrect.append(item)
+
+    return correct, incorrect, unanswered
 
 
 # ============================================================
-# 5. SIDEBAR NAVIGATION
-# ============================================================
-
-st.sidebar.markdown("## 🧩 Puzzle 3")
-st.sidebar.caption("Discrete Structures | Group Assignment")
-
-# The radio button lets users move between the application pages.
-selected_page = st.sidebar.radio(
-    "NAVIGATION",
-    [
-        "Dashboard",
-        "Puzzle Clues",
-        "Solve and Results",
-        "Mini Quiz",
-        "About Project"
-    ]
-)
-
-st.sidebar.markdown("---")
-st.sidebar.markdown("**Application Theme**")
-st.sidebar.markdown("🟢 Green  |  🔵 Blue")
-st.sidebar.caption("Python + Streamlit")
-st.sidebar.caption("No Google Sheets or external database")
-
-
-# ============================================================
-# 6. APPLICATION HEADER
+# 5. APP HEADER AND NAVIGATION
 # ============================================================
 
 st.markdown(
     """
     <div class="hero">
-        <div class="hero-kicker">
-            DISCRETE STRUCTURES | GROUP ASSIGNMENT
-        </div>
-        <div class="hero-title">
-            Logic Puzzle Application
-        </div>
-        <div class="hero-subtitle">
-            Puzzle 3 - Malay and Islamic Civilization Heritage Exhibition
-        </div>
+        <p style="font-size:12px; letter-spacing:2px; margin-bottom:5px;">
+            DISCRETE STRUCTURES
+        </p>
+        <h1 style="margin:0;">Puzzle 3</h1>
+        <p style="margin-top:8px;">
+            Malaysian and Islamic Civilization Heritage Exhibition
+        </p>
     </div>
     """,
     unsafe_allow_html=True
 )
 
+nav1, nav2, nav3, nav4 = st.columns(4)
+
+with nav1:
+    if st.button("Home", use_container_width=True):
+        go_to("Home")
+
+with nav2:
+    if st.button("Clues", use_container_width=True):
+        go_to("Clues")
+
+with nav3:
+    if st.button("Solve", use_container_width=True):
+        go_to("Solve")
+
+with nav4:
+    if st.button("Results", use_container_width=True):
+        go_to("Results")
+
+st.divider()
+
 
 # ============================================================
-# 7. DASHBOARD PAGE
+# 6. HOME PAGE
 # ============================================================
 
-if selected_page == "Dashboard":
+if st.session_state.page == "Home":
 
-    st.subheader("Welcome to Puzzle 3")
-
+    st.title("Solve the Mystery")
     st.write(
-        "This application organizes the puzzle clues and presents "
-        "deductions based on the information provided in the assignment."
+        "Eight couples exchanged books at a heritage exhibition. "
+        "Use the 23 clues to identify their details and discover "
+        "which couple likes Violet."
     )
 
-    # Display a short overview of the puzzle.
-    metric_col1, metric_col2, metric_col3 = st.columns(3)
+    completed = get_selected_count()
+    total_fields = len(FAMILIES) * len(CATEGORIES)
 
-    metric_col1.metric("Married Couples", "8")
-    metric_col2.metric("Puzzle Clues", "23")
-    metric_col3.metric("Known Violet Answer", "Syafiq")
-
-    # Highlight the answer to the first question.
     st.markdown(
-        """
-        <div class="answer-card">
-            <div class="answer-caption">
-                ANSWER TO THE QUESTION: WHO LIKES VIOLET?
-            </div>
-            <div class="answer-name">
-                Syafiq and his wife, Nur Aisyah
-            </div>
-            <div class="answer-caption">
-                Iskandar Family | Honda Civic
-            </div>
+        f"""
+        <div class="soft-card">
+            <h3 style="margin-top:0;">Your Puzzle Progress</h3>
+            <p style="margin-bottom:5px;">{completed} of {total_fields} fields completed</p>
         </div>
         """,
         unsafe_allow_html=True
     )
 
-    st.markdown("### How to use this application")
+    st.progress(completed / total_fields)
 
-    dashboard_steps = [
-        (
-            "01 | Read the clues",
-            "Open the Puzzle Clues page to review all 23 facts."
-        ),
-        (
-            "02 | Process the information",
-            "Open Solve and Results and press the process button."
-        ),
-        (
-            "03 | Review the deductions",
-            "View the information that can be connected from the clues."
-        ),
-        (
-            "04 | Test your understanding",
-            "Open Mini Quiz and answer the question about the puzzle."
-        )
-    ]
+    st.subheader("How to play")
+    st.write("1. Read all 23 clues.")
+    st.write("2. Open the Solve page.")
+    st.write("3. Select the details for each couple.")
+    st.write("4. Click Check Answers to review your selections.")
+    st.write("5. Visit Results to see the confirmed Violet answer.")
 
-    # Display each instruction in a separate information card.
-    for step_title, step_description in dashboard_steps:
-        st.markdown(
-            f"""
-            <div class="info-card">
-                <h4>{step_title}</h4>
-                <div>{step_description}</div>
-            </div>
-            """,
-            unsafe_allow_html=True
-        )
+    if st.button("Start Solving", type="primary", use_container_width=True):
+        go_to("Clues")
+        st.rerun()
 
     st.info(
-        "This version displays supported deductions. It does not claim "
-        "that every attribute for all eight couples has been uniquely solved."
+        "Tip: You do not need to fill every field at once. "
+        "You can return to your answers and continue later."
     )
 
 
 # ============================================================
-# 8. PUZZLE CLUES PAGE
+# 7. CLUES PAGE
 # ============================================================
 
-elif selected_page == "Puzzle Clues":
+elif st.session_state.page == "Clues":
 
-    st.subheader("Puzzle Clues")
+    st.title("Puzzle Clues")
+    st.write("Read the clues carefully before entering your answers.")
 
-    st.write(
-        "The 23 clues from Puzzle 3 are listed below. "
-        "Use the search box to find a specific name, vehicle, colour, or book."
-    )
-
-    # Allow users to search for words inside the clues.
-    search_keyword = st.text_input(
+    search_text = st.text_input(
         "Search clues",
-        placeholder="Example: Honda Civic, Karim, Teachers..."
+        placeholder="Search a name, vehicle, colour or book..."
     )
 
-    # Filter the clues based on the search keyword.
-    matching_clues = [
-        (clue_number, clue_text)
-        for clue_number, clue_text in enumerate(PUZZLE_CLUES, start=1)
-        if search_keyword.lower() in clue_text.lower()
-    ]
+    for number, clue in enumerate(CLUES, start=1):
+        if search_text.lower() in clue.lower():
+            with st.expander(f"Clue {number}"):
+                st.write(clue)
 
-    if not matching_clues:
-        st.warning("No matching clue was found.")
-    else:
-        # Show each matching clue with its original clue number.
-        for clue_number, clue_text in matching_clues:
-            st.markdown(
-                f"""
-                <div class="info-card">
-                    <h4>CLUE {clue_number:02d}</h4>
-                    {clue_text}
-                </div>
-                """,
-                unsafe_allow_html=True
-            )
+    st.divider()
 
-    # Allow users to save the clue list as a text file.
-    clue_text_file = "\n".join(
-        f"{number}. {clue}"
-        for number, clue in enumerate(PUZZLE_CLUES, start=1)
-    )
-
-    st.download_button(
-        label="Download All Clues",
-        data=clue_text_file,
-        file_name="Puzzle3_Clues.txt",
-        mime="text/plain"
-    )
+    if st.button("Go to Solve Puzzle", type="primary", use_container_width=True):
+        go_to("Solve")
+        st.rerun()
 
 
 # ============================================================
-# 9. SOLVE AND RESULTS PAGE
+# 8. SOLVE PAGE
 # ============================================================
 
-elif selected_page == "Solve and Results":
+elif st.session_state.page == "Solve":
 
-    st.subheader("Solve Puzzle")
-
+    st.title("Solve Puzzle")
     st.write(
-        "Press the button to display the deductions currently "
-        "identified from the puzzle clues."
+        "Select the details you think belong to each couple. "
+        "You can change your selections at any time."
     )
 
-    # Store the button state so that the results remain visible
-    # after Streamlit refreshes the page.
-    if st.button(
-        "🧠 Process Puzzle Clues",
-        type="primary",
-        use_container_width=True
-    ):
-        st.session_state["results_visible"] = True
+    selected_count = get_selected_count()
+    total_fields = len(FAMILIES) * len(CATEGORIES)
 
-    # Display the results only after the user presses the button.
-    if st.session_state.get("results_visible", False):
+    st.caption(f"Progress: {selected_count} / {total_fields} selections")
+    st.progress(selected_count / total_fields)
+
+    for family in FAMILIES:
+        with st.expander(
+            f"{family} Family — {COUPLES[family]}",
+            expanded=(family == "Iskandar")
+        ):
+            for category, options in CATEGORIES.items():
+
+                current_value = st.session_state.answers[family][category]
+
+                choice_list = ["Not selected"] + options
+
+                # Keep the saved selection available in the dropdown.
+                if current_value not in choice_list:
+                    choice_list.append(current_value)
+
+                selected_value = st.selectbox(
+                    category,
+                    options=choice_list,
+                    index=choice_list.index(current_value),
+                    key=f"{family}_{category}"
+                )
+
+                st.session_state.answers[family][category] = selected_value
+
+    st.divider()
+
+    left, right = st.columns(2)
+
+    with left:
+        if st.button("Check Answers", type="primary", use_container_width=True):
+            st.session_state.checked = True
+            go_to("Results")
+            st.rerun()
+
+    with right:
+        if st.button("Reset Puzzle", use_container_width=True):
+            reset_puzzle()
+            st.rerun()
+
+    with st.expander("Need a hint?"):
+        st.write(
+            "Start with the clues that directly connect a family name "
+            "to a colour or vehicle. For example, Clue 12 identifies "
+            "the Iskandar family, Honda Civic and Violet."
+        )
+
+
+# ============================================================
+# 9. RESULTS PAGE
+# ============================================================
+
+elif st.session_state.page == "Results":
+
+    st.title("Your Results")
+
+    correct, incorrect, unanswered = check_known_facts()
+
+    total_known = len(KNOWN_FACTS)
+    checked_count = len(correct) + len(incorrect)
+
+    if not st.session_state.checked:
+        st.info(
+            "Your selections have not been checked yet. "
+            "Go to Solve and click Check Answers."
+        )
+
+        if st.button("Go to Solve", type="primary", use_container_width=True):
+            go_to("Solve")
+            st.rerun()
+
+    else:
+        score = len(correct)
+
+        col1, col2, col3 = st.columns(3)
+        col1.metric("Correct", len(correct))
+        col2.metric("Incorrect", len(incorrect))
+        col3.metric("Not Answered", len(unanswered))
+
+        st.progress(score / total_known)
+
+        if incorrect:
+            st.subheader("Review These Answers")
+            st.warning("Some selections do not match the supplied clues.")
+
+            incorrect_df = pd.DataFrame(incorrect)
+            st.dataframe(incorrect_df, use_container_width=True, hide_index=True)
+
+        if unanswered:
+            st.subheader("Fields Still to Check")
+            unanswered_df = pd.DataFrame(unanswered)
+            st.dataframe(unanswered_df, use_container_width=True, hide_index=True)
+
+        if correct:
+            st.subheader("Correct Selections")
+            correct_df = pd.DataFrame(correct)
+            st.dataframe(correct_df, use_container_width=True, hide_index=True)
+
+        st.divider()
+        st.subheader("Who likes Violet?")
 
         st.success(
-            "Clue processing completed. Review the deductions below."
+            "The Iskandar family — Syafiq and his wife — likes Violet "
+            "and drives a Honda Civic. (Clue 12)"
         )
 
-        # Convert the deduction records into a Pandas DataFrame.
-        results_dataframe = pd.DataFrame(KNOWN_DEDUCTIONS)
-
-        # Select only the columns needed for the main results table.
-        table_columns = [
-            "family",
-            "couple",
-            "occupation",
-            "vehicle",
-            "colour",
-            "book_brought",
-            "book_borrowed"
-        ]
-
-        results_table = results_dataframe[table_columns].copy()
-
-        # Rename the columns to make the table easier to understand.
-        results_table.columns = [
-            "Family",
-            "Couple",
-            "Occupation",
-            "Vehicle",
-            "Favourite Colour",
-            "Book Brought",
-            "Book Borrowed"
-        ]
-
-        st.dataframe(
-            results_table,
-            use_container_width=True,
-            hide_index=True
+        st.caption(
+            "Clue 1 names Nur Aisyah Iskandar as the wife of an Iskandar "
+            "Shop Assistant couple. The supplied wording does not explicitly "
+            "state that Syafiq is her husband, so confirm this identity link "
+            "with the lecturer if required."
         )
 
-        st.markdown("### Deduction Explanations")
-
-        # Each expandable section explains how the information was obtained.
-        for deduction in KNOWN_DEDUCTIONS:
-            section_title = (
-                f'{deduction["family"]} Family - {deduction["couple"]}'
-            )
-
-            with st.expander(section_title):
-                st.write(deduction["explanation"])
-
-        # Explain the limitation in the original assignment clues.
-        st.markdown(
-            """
-            <div class="warning-card">
-                <b>Important note about the puzzle information</b><br><br>
-                The assignment states that all eight couples have different
-                occupations. However, the 23 clues explicitly mention only
-                seven occupation types: Shop Assistants, Traders,
-                Heritage Curators, Doctors, Ticket Collectors, Teachers,
-                and Agriculturalists.<br><br>
-                The eighth occupation is not stated in the supplied question.
-                Some other attributes are also not fully identified by the
-                deductions displayed here. Missing information is therefore
-                shown as "Not determined" instead of being invented.
-            </div>
-            """,
-            unsafe_allow_html=True
+        st.subheader("Important Puzzle Note")
+        st.info(
+            "The question refers to eight different occupations, but only "
+            "seven occupation names are supplied in the 23 clues. The app "
+            "checks facts that are explicitly stated or directly connected "
+            "by the clues. It does not invent the missing occupation or "
+            "pretend that every remaining field has been uniquely determined."
         )
 
-        # Convert the results table into a downloadable CSV file.
-        csv_file = results_table.to_csv(index=False).encode("utf-8-sig")
+        csv_data = pd.DataFrame(correct + incorrect + unanswered).to_csv(
+            index=False
+        ).encode("utf-8-sig")
 
         st.download_button(
-            label="Download Results as CSV",
-            data=csv_file,
-            file_name="Puzzle3_Deductions.csv",
-            mime="text/csv"
-        )
-
-    else:
-        st.info(
-            "Press Process Puzzle Clues to display the deduction table."
-        )
-
-
-# ============================================================
-# 10. MINI QUIZ PAGE
-# ============================================================
-
-elif selected_page == "Mini Quiz":
-
-    st.subheader("Mini Quiz")
-
-    st.write(
-        "Test your understanding of Puzzle 3 by answering the question below."
-    )
-
-    # Use a form so the answer is checked only after submission.
-    with st.form("violet_colour_quiz"):
-
-        selected_answer = st.radio(
-            "Which couple likes the colour violet?",
-            [
-                "Amir and Siti Hajar",
-                "Syafiq and Nur Aisyah",
-                "Danish and Mariam",
-                "Imran and his wife"
-            ],
-            index=None
-        )
-
-        quiz_submitted = st.form_submit_button(
-            "Check Answer",
+            "Download Answer Check (CSV)",
+            data=csv_data,
+            file_name="Puzzle3_Answer_Check.csv",
+            mime="text/csv",
             use_container_width=True
         )
 
-    # Check the selected answer after the form is submitted.
-    if quiz_submitted:
-
-        if selected_answer == "Syafiq and Nur Aisyah":
-            st.success(
-                "Correct! Clue 12 identifies Syafiq's couple as the "
-                "Iskandar family, who like violet."
-            )
-
-        elif selected_answer is None:
-            st.warning("Please select an answer first.")
-
-        else:
-            st.error(
-                "That answer is not correct. Review Clue 12 and try again."
-            )
-
-    # Provide a hint without immediately revealing the answer.
-    with st.expander("Show Hint"):
-        st.write(
-            "Look for the clue that mentions the Honda Civic and the colour violet."
-        )
+        if st.button("Try Again", use_container_width=True):
+            go_to("Solve")
+            st.rerun()
 
 
 # ============================================================
-# 11. ABOUT PROJECT PAGE
+# 10. FOOTER
 # ============================================================
 
-elif selected_page == "About Project":
+st.divider()
+st.caption("Puzzle 3 | Interactive Logic Puzzle | Discrete Structures")
 
-    st.subheader("About This Project")
-
-    st.markdown(
-        """
-        <div class="info-card">
-            <h4>Project Objective</h4>
-            The objective is to represent the given logic puzzle in a Python
-            application, organize the clues, connect related facts, and
-            display the deductions clearly.
-        </div>
-
-        <div class="info-card">
-            <h4>Programming Tools</h4>
-            Python is used for the application logic. Streamlit is used to
-            create the user interface, while Pandas is used to organize
-            the result data into a table.
-        </div>
-
-        <div class="info-card">
-            <h4>Data Storage</h4>
-            The puzzle clues and deduction records are stored directly in
-            the Python source code. Google Sheets and an external database
-            are not required for this version.
-        </div>
-
-        <div class="info-card">
-            <h4>Interactive Features</h4>
-            The application includes page navigation, clue searching,
-            a process button, a results table, CSV downloads, and a mini quiz.
-        </div>
-
-        <div class="info-card">
-            <h4>Future Improvement</h4>
-            The next improvement is to implement a complete constraint-based
-            search algorithm, such as backtracking, after confirming the
-            incomplete or ambiguous information in the original puzzle.
-        </div>
-        """,
-        unsafe_allow_html=True
-    )
-
-
-# ============================================================
-# 12. APPLICATION FOOTER
-# ============================================================
-
-st.markdown("---")
-
-st.caption(
-    "Puzzle 3 Logic Puzzle Application | Discrete Structures Group Assignment"
-)
